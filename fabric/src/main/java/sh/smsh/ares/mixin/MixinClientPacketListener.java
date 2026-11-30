@@ -5,6 +5,8 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sh.smsh.ares.fabric.combat.DamageIndicators;
+import sh.smsh.ares.fabric.debug.SoundPacketDebug;
 import sh.smsh.ares.fabric.debug.SpawnPacketDebug;
 import sh.smsh.ares.fabric.disguise.DisguiseDetectionController;
 import sh.smsh.ares.feature.impl.LegacyDamageTiltFeature;
@@ -41,6 +44,16 @@ public abstract class MixinClientPacketListener {
     @Inject(method = "handleSetEntityPassengersPacket", at = @At("TAIL"))
     private void ares$onPassengers(final ClientboundSetPassengersPacket packet, final CallbackInfo ci) {
         SpawnPacketDebug.onPassengers(packet);
+    }
+
+    @Inject(method = "handleSoundEvent", at = @At("HEAD"))
+    private void ares$onSound(final ClientboundSoundPacket packet, final CallbackInfo ci) {
+        SoundPacketDebug.report(packet.getSound(), packet.getSource());
+    }
+
+    @Inject(method = "handleSoundEntityEvent", at = @At("HEAD"))
+    private void ares$onSoundEntity(final ClientboundSoundEntityPacket packet, final CallbackInfo ci) {
+        SoundPacketDebug.report(packet.getSound(), packet.getSource());
     }
 
     @Redirect(

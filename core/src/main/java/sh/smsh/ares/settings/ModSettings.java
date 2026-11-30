@@ -141,11 +141,21 @@ public final class ModSettings {
     }
 
     public static boolean isDisableAmbientDisguiseSounds() {
-        return config.isDisableAmbientDisguiseSounds();
+        return ambientSounds().isEnabled();
     }
 
     public static void setDisableAmbientDisguiseSounds(final boolean disableAmbientDisguiseSounds) {
-        config.setDisableAmbientDisguiseSounds(disableAmbientDisguiseSounds);
+        ambientSounds().setEnabled(disableAmbientDisguiseSounds);
+    }
+
+    public static boolean isAmbientDisguiseKitEnabled(@NotNull final ModSettingsConfig.AmbientDisguiseKit kit) {
+        return ambientSounds().isKitEnabled(kit);
+    }
+
+    public static void setAmbientDisguiseKitEnabled(
+            @NotNull final ModSettingsConfig.AmbientDisguiseKit kit,
+            final boolean enabled) {
+        ambientSounds().setKitEnabled(kit, enabled);
     }
 
     public static boolean isFireOverlayEnabled() {
@@ -297,6 +307,16 @@ public final class ModSettings {
         setFireOverlayHeightOffset(getFireOverlayHeightOffset());
         setFireOverlayOpacity(getFireOverlayOpacity());
         setParticleOpacity(getParticleOpacity());
+    }
+
+    @NotNull
+    private static ModSettingsConfig.DisguiseAmbientSoundSettings ambientSounds() {
+        ModSettingsConfig.DisguiseAmbientSoundSettings settings = config.getDisableAmbientDisguiseSounds();
+        if (settings == null) {
+            settings = new ModSettingsConfig.DisguiseAmbientSoundSettings();
+            config.setDisableAmbientDisguiseSounds(settings);
+        }
+        return settings;
     }
 
     @NotNull

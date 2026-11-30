@@ -20,7 +20,9 @@ import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sh.smsh.ares.config.AresColor;
+import sh.smsh.ares.config.ModSettingsConfig;
 import sh.smsh.ares.connection.ServerType;
+import sh.smsh.ares.fabric.disguise.DisguiseAmbientSounds;
 import sh.smsh.ares.gate.ServerGate;
 import sh.smsh.ares.settings.ModSettings;
 
@@ -45,6 +47,9 @@ public final class AresConfigScreen extends Screen {
     private static final int PALETTE_GAP = 4;
     private static final int PALETTE_PAD = 4;
     private static final int SCROLLBAR_WIDTH = 6;
+    private static final int DROPDOWN_SIZE = 20;
+    private static final int DROPDOWN_LABEL_GAP = 4;
+    private static final int CHILD_LABEL_INDENT = DROPDOWN_SIZE + DROPDOWN_LABEL_GAP;
     private static final int COLOR_LIGHT_GREY = 0xFFA0A0A0;
     private static final int COLOR_GREEN = 0xFF55FF55;
     private static final int COLOR_GOLD = 0xFFFFAA00;
@@ -55,6 +60,8 @@ public final class AresConfigScreen extends Screen {
     @Nullable private ColorSwatch openSwatch;
     @Nullable private StatusButton glowKeyButton;
     private boolean listeningForGlowKey;
+    private boolean ambientSoundsExpanded;
+    private boolean stockColorsExpanded;
     private int scrollOffset;
     private boolean draggingScroll;
     @Nullable private String statusMessage;
@@ -140,12 +147,7 @@ public final class AresConfigScreen extends Screen {
             ModSettings.setDisableDamageIndicators(!ModSettings.isDisableDamageIndicators());
             return ModSettings.isDisableDamageIndicators();
         });
-        addToggle("Disable Ambient Disguise Sounds",
-                "When enabled, a sound is cancelled if it belongs to a mob type that any active disguise is using.",
-                ModSettings.isDisableAmbientDisguiseSounds(), () -> {
-            ModSettings.setDisableAmbientDisguiseSounds(!ModSettings.isDisableAmbientDisguiseSounds());
-            return ModSettings.isDisableAmbientDisguiseSounds();
-        });
+        addAmbientDisguiseSounds();
         addToggle("Fire Overlay",
                 "When enabled, the first-person fire overlay uses the height and opacity sliders below. 0.00 height is the vanilla position, and 100% opacity is unchanged vanilla fire.",
                 ModSettings.isFireOverlayEnabled(), () -> {
@@ -193,32 +195,33 @@ public final class AresConfigScreen extends Screen {
         });
         addGlowMode();
         addGlowKey();
-        addToggle("Stock Colors",
+        final SettingRow stockColors = addToggle("Stock Colors",
                 "When enabled, the sidebar stock count picks the glow color. 4 or more uses the 4-stock color, and 3, 2, and 1 use their own colors. A missing or invalid count uses the fallback color. A leading team square on teams-mode lines is ignored.",
                 ModSettings.useCustomDisguiseStockColors(), () -> {
             ModSettings.setUseCustomDisguiseStockColors(!ModSettings.useCustomDisguiseStockColors());
             return ModSettings.useCustomDisguiseStockColors();
         });
-        addColorSwatch(
+        bindDropdown(stockColors, this.stockColorsExpanded, expanded -> this.stockColorsExpanded = expanded);
+        nest(addColorSwatch(
                 "4+ Stock Color",
                 "Glow color for a disguise at 4 stocks, and for any custom count above 4.",
                 ModSettings.getDisguiseGlowFourStocksColor(),
-                ModSettings::setDisguiseGlowFourStocksColor);
-        addColorSwatch(
+                ModSettings::setDisguiseGlowFourStocksColor), stockColors);
+        nest(addColorSwatch(
                 "3 Stock Color",
                 "Glow color for a disguise at 3 stocks.",
                 ModSettings.getDisguiseGlowThreeStocksColor(),
-                ModSettings::setDisguiseGlowThreeStocksColor);
-        addColorSwatch(
+                ModSettings::setDisguiseGlowThreeStocksColor), stockColors);
+        nest(addColorSwatch(
                 "2 Stock Color",
                 "Glow color for a disguise at 2 stocks.",
                 ModSettings.getDisguiseGlowTwoStocksColor(),
-                ModSettings::setDisguiseGlowTwoStocksColor);
-        addColorSwatch(
+                ModSettings::setDisguiseGlowTwoStocksColor), stockColors);
+        nest(addColorSwatch(
                 "1 Stock Color",
                 "Glow color for a disguise at 1 stock.",
                 ModSettings.getDisguiseGlowOneStockColor(),
-                ModSettings::setDisguiseGlowOneStockColor);
+                ModSettings::setDisguiseGlowOneStockColor), stockColors);
         addColorSwatch(
                 "Fallback Glow Color",
                 "Glow color when stock colors are off, and when a disguise has no valid stock count.",
@@ -245,8 +248,23 @@ public final class AresConfigScreen extends Screen {
             if (!row.widget.visible) {
                 continue;
             }
-            final int textX = labelX();
+            int textX = labelX() + row.labelIndent;
             final int textY = row.widget.getY() + 6 - row.yOffset;
+            if (row.icon != null) {
+                final int size = getFont().lineHeight;
+                graphics.blit(
+                        RenderPipelines.GUI_TEXTURED,
+                        row.icon,
+                        textX,
+                        textY,
+                        0.0F,
+                        0.0F,
+                        size,
+                        size,
+                        size,
+                        size);
+                textX += size + 4;
+            }
             graphics.text(getFont(), row.label, textX, textY, 0xFFFFFFFF);
             if (row.description != null
                     && mouseX >= textX
@@ -256,6 +274,9 @@ public final class AresConfigScreen extends Screen {
                     && mouseY >= clipTop
                     && mouseY < clipBottom) {
                 hoveredDescription = row.description;
+            }
+            if (row.leading != null) {
+                row.leading.extractRenderState(graphics, mouseX, mouseY, partialTick);
             }
             row.widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
         }
@@ -272,7 +293,7 @@ public final class AresConfigScreen extends Screen {
         drawScrollbar(graphics);
         drawPalette(graphics);
         for (final var child : children()) {
-            if (child instanceof AbstractWidget widget && !this.rows.stream().anyMatch(row -> row.widget == widget)) {
+            if (child instanceof AbstractWidget widget && !isRowWidget(widget)) {
                 widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
             }
         }
@@ -362,23 +383,70 @@ public final class AresConfigScreen extends Screen {
         }
     }
 
-    private void addToggle(
+    private void addAmbientDisguiseSounds() {
+        final SettingRow master = addToggle(
+                "Disable Ambient Disguise Sounds",
+                "When enabled, a registered disguise sound is cancelled within 2 blocks of a player using a kit that is also enabled below. The same sound farther away is left playing.",
+                ModSettings.isDisableAmbientDisguiseSounds(),
+                () -> {
+                    ModSettings.setDisableAmbientDisguiseSounds(!ModSettings.isDisableAmbientDisguiseSounds());
+                    return ModSettings.isDisableAmbientDisguiseSounds();
+                });
+        bindDropdown(master, this.ambientSoundsExpanded, expanded -> this.ambientSoundsExpanded = expanded);
+
+        for (final ModSettingsConfig.AmbientDisguiseKit kit : ModSettingsConfig.AmbientDisguiseKit.values()) {
+            final SettingRow child = addToggle(
+                    kit.getLabel(),
+                    "When enabled, this kit's ambient sounds are cancelled within 2 blocks of a player using that disguise.",
+                    ModSettings.isAmbientDisguiseKitEnabled(kit),
+                    () -> {
+                        final boolean enabled = !ModSettings.isAmbientDisguiseKitEnabled(kit);
+                        ModSettings.setAmbientDisguiseKitEnabled(kit, enabled);
+                        return enabled;
+                    });
+            nest(child, master);
+            child.icon = DisguiseAmbientSounds.headTexture(kit);
+        }
+    }
+
+    private void bindDropdown(
+            final SettingRow master,
+            final boolean expanded,
+            final BoolConsumer onToggle) {
+        master.expanded = expanded;
+        master.labelIndent = CHILD_LABEL_INDENT;
+        final DropdownButton dropdown = new DropdownButton(labelX(), 0, arrow(expanded), pressed -> {
+            master.expanded = !master.expanded;
+            onToggle.accept(master.expanded);
+            pressed.setMessage(arrow(master.expanded));
+            applyScroll();
+        });
+        addRenderableWidget(dropdown);
+        master.leading = dropdown;
+    }
+
+    private void nest(final SettingRow child, final SettingRow parent) {
+        child.parent = parent;
+        child.labelIndent = CHILD_LABEL_INDENT + 12;
+    }
+
+    private SettingRow addToggle(
             final String label,
             @Nullable final String description,
             final boolean enabled,
             final ToggleAction action) {
-        final int index = this.rows.size();
-        final StatusButton button = new StatusButton(controlX(), 0, statusText(label, enabled), pressed ->
-                pressed.setMessage(statusText(label, action.toggle())));
+        final StatusButton button = new StatusButton(controlX(), 0, statusText(enabled), pressed ->
+                pressed.setMessage(statusText(action.toggle())));
         addRenderableWidget(button);
-        this.rows.add(new SettingRow(label, description, button, 0, index));
+        final SettingRow row = new SettingRow(label, description, button, 0);
+        this.rows.add(row);
+        return row;
     }
 
     private void addSlider(final int weight) {
-        final int index = this.rows.size();
         final WeightSlider slider = new WeightSlider(controlX(), 0, weight);
         addRenderableWidget(slider);
-        this.rows.add(new SettingRow("Entity Render Weight", null, slider, 0, index));
+        this.rows.add(new SettingRow("Entity Render Weight", null, slider, 0));
     }
 
     private void addUnitSlider(
@@ -390,10 +458,9 @@ public final class AresConfigScreen extends Screen {
             final SliderText text,
             final FloatConsumer apply,
             final PreviewKind preview) {
-        final int index = this.rows.size();
         final UnitSlider slider = new UnitSlider(controlX(), 0, value, min, max, text, apply, preview);
         addRenderableWidget(slider);
-        this.rows.add(new SettingRow(label, description, slider, 0, index));
+        this.rows.add(new SettingRow(label, description, slider, 0));
     }
 
     private void showPreview(final PreviewKind kind, final boolean hold) {
@@ -463,7 +530,6 @@ public final class AresConfigScreen extends Screen {
     }
 
     private void addGlowMode() {
-        final int index = this.rows.size();
         final StatusButton button = new StatusButton(controlX(), 0, glowModeMessage(), pressed -> {
             ModSettings.cycleDisguiseGlowToggleType();
             pressed.setMessage(glowModeMessage());
@@ -473,12 +539,10 @@ public final class AresConfigScreen extends Screen {
                 "Glow Mode",
                 "Permanently Active always glows valid disguises. Holding Compass glows only while you hold a compass named TRACKING COMPASS. Compass Click and Keybind toggle that glow on and off.",
                 button,
-                0,
-                index));
+                0));
     }
 
     private void addGlowKey() {
-        final int index = this.rows.size();
         this.glowKeyButton = new StatusButton(controlX(), 0, glowKeyMessage(), pressed -> {
             this.listeningForGlowKey = !this.listeningForGlowKey;
             pressed.setMessage(glowKeyMessage());
@@ -488,8 +552,7 @@ public final class AresConfigScreen extends Screen {
                 "Glow Toggle Key",
                 "Click, then press a keyboard key to bind the keybind glow toggle. Press Escape to cancel. Click the button again to stop listening.",
                 this.glowKeyButton,
-                0,
-                index));
+                0));
     }
 
     private void captureGlowKey(final KeyEvent event) {
@@ -521,25 +584,41 @@ public final class AresConfigScreen extends Screen {
         return InputConstants.Type.KEYBOARD.getOrCreate(code).getDisplayName().copy().withStyle(ChatFormatting.GREEN);
     }
 
-    private void addColorSwatch(
+    private SettingRow addColorSwatch(
             final String label,
             @Nullable final String description,
             final AresColor color,
             final ColorConsumer apply) {
-        final int index = this.rows.size();
         final ColorSwatch swatch = new ColorSwatch(controlX() + CONTROL_WIDTH - SWATCH_SIZE, 0, color, apply);
         addRenderableWidget(swatch);
-        this.rows.add(new SettingRow(label, description, swatch, 1, index));
+        final SettingRow row = new SettingRow(label, description, swatch, 1);
+        this.rows.add(row);
+        return row;
     }
 
     private void applyScroll() {
         this.scrollOffset = Math.max(0, Math.min(this.scrollOffset, maxScroll()));
         final int firstY = getFirstSettingY();
+        int layout = 0;
         for (final SettingRow row : this.rows) {
-            final int y = firstY + row.index * CONTROL_SPACING - this.scrollOffset + row.yOffset;
+            if (!row.isShown()) {
+                row.widget.visible = false;
+                if (row.leading != null) {
+                    row.leading.visible = false;
+                }
+                continue;
+            }
+
+            final int y = firstY + layout * CONTROL_SPACING - this.scrollOffset + row.yOffset;
             row.widget.setY(y);
             final int top = y - row.yOffset;
-            row.widget.visible = top + CONTROL_HEIGHT > panelTop() && top < panelBottom();
+            final boolean onScreen = top + CONTROL_HEIGHT > panelTop() && top < panelBottom();
+            row.widget.visible = onScreen;
+            if (row.leading != null) {
+                row.leading.setY(top);
+                row.leading.visible = onScreen;
+            }
+            layout++;
         }
 
         if (this.openSwatch != null && !this.openSwatch.visible) {
@@ -691,17 +770,40 @@ public final class AresConfigScreen extends Screen {
 
     private int handleHeight(final int trackHeight) {
         final int visible = visibleRowCount();
-        return Math.max(CONTROL_HEIGHT, trackHeight * visible / this.rows.size());
+        return Math.max(CONTROL_HEIGHT, trackHeight * visible / shownRowCount());
     }
 
     private int maxScroll() {
-        return Math.max(0, (this.rows.size() - visibleRowCount()) * CONTROL_SPACING);
+        return Math.max(0, (shownRowCount() - visibleRowCount()) * CONTROL_SPACING);
     }
 
     private int visibleRowCount() {
         final int room = this.height - 48 - getSettingsTop() - SETTINGS_PANEL_PADDING * 2 - CONTROL_HEIGHT;
         final int fit = 1 + Math.max(0, room / CONTROL_SPACING);
-        return Math.max(1, Math.min(MAX_VISIBLE_ROWS, Math.min(fit, Math.max(1, this.rows.size()))));
+        return Math.max(1, Math.min(MAX_VISIBLE_ROWS, Math.min(fit, shownRowCount())));
+    }
+
+    private int shownRowCount() {
+        int count = 0;
+        for (final SettingRow row : this.rows) {
+            if (row.isShown()) {
+                count++;
+            }
+        }
+        return Math.max(1, count);
+    }
+
+    private boolean isRowWidget(final AbstractWidget widget) {
+        for (final SettingRow row : this.rows) {
+            if (row.widget == widget || row.leading == widget) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Component arrow(final boolean expanded) {
+        return Component.literal(expanded ? "v" : ">").withStyle(ChatFormatting.WHITE);
     }
 
     private int getTitleY() {
@@ -739,18 +841,19 @@ public final class AresConfigScreen extends Screen {
         return this.width / 2 + 35;
     }
 
-    private static Component statusText(final String label, final boolean enabled) {
-        final String lower = label.toLowerCase(Locale.ROOT);
-        final boolean truthLabel = lower.startsWith("enable") || lower.startsWith("disable");
-        final String word = truthLabel
-                ? (enabled ? "True" : "False")
-                : (enabled ? "Enabled" : "Disabled");
-        return Component.literal(word).withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.RED);
+    private static Component statusText(final boolean enabled) {
+        return Component.literal(enabled ? "Enabled" : "Disabled")
+                .withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.RED);
     }
 
     @FunctionalInterface
     private interface ToggleAction {
         boolean toggle();
+    }
+
+    @FunctionalInterface
+    private interface BoolConsumer {
+        void accept(boolean value);
     }
 
     @FunctionalInterface
@@ -773,7 +876,44 @@ public final class AresConfigScreen extends Screen {
         OFFSET
     }
 
-    private record SettingRow(@NotNull String label, @Nullable String description, AbstractWidget widget, int yOffset, int index) {
+    private static final class SettingRow {
+        private final String label;
+        @Nullable private final String description;
+        private final AbstractWidget widget;
+        private final int yOffset;
+        private int labelIndent;
+        @Nullable private Identifier icon;
+        @Nullable private AbstractWidget leading;
+        @Nullable private SettingRow parent;
+        private boolean expanded;
+
+        private SettingRow(
+                final String label,
+                @Nullable final String description,
+                final AbstractWidget widget,
+                final int yOffset) {
+            this.label = label;
+            this.description = description;
+            this.widget = widget;
+            this.yOffset = yOffset;
+        }
+
+        private boolean isShown() {
+            return this.parent == null || this.parent.expanded;
+        }
+    }
+
+    private final class DropdownButton extends Button.Plain {
+
+        private DropdownButton(final int x, final int y, final Component message, final OnPress onPress) {
+            super(x, y, DROPDOWN_SIZE, CONTROL_HEIGHT, message, onPress, DEFAULT_NARRATION);
+            setOverrideRenderHighlightedSprite(this::isHovered);
+        }
+
+        @Override
+        public boolean isMouseOver(final double mouseX, final double mouseY) {
+            return this.visible && inView(mouseY) && super.isMouseOver(mouseX, mouseY);
+        }
     }
 
     private final class StatusButton extends Button.Plain {
