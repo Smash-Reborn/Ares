@@ -48,6 +48,7 @@ public final class DisguiseHeads {
 
             // COMING SOON
             Map.entry(EntityTypes.POLAR_BEAR, "polarbear"),
+            Map.entry(EntityTypes.DOLPHIN, "dolphin"),
             Map.entry(EntityTypes.BREEZE, "breeze"),
             Map.entry(EntityTypes.EVOKER, "evoker"),
             Map.entry(EntityTypes.HOGLIN, "hoglin"),
@@ -71,6 +72,11 @@ public final class DisguiseHeads {
     @Nullable
     public static EntityType<?> entityTypeForHead(@NotNull final String headKey) {
         return ENTITY_TYPES.get(headKey);
+    }
+
+    @NotNull
+    public static Identifier textureFor(@NotNull final EntityType<?> type) {
+        return texture(HEAD_KEYS.getOrDefault(type, DisguiseRegistry.UNKNOWN_HEAD_KEY));
     }
 
     @NotNull

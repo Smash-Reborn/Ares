@@ -22,7 +22,7 @@ public class ModSettingsConfig {
     private boolean dynamicallyScaleDisguiseBoundingBoxes = true;
     private boolean legacyDamageTilt = true;
     private boolean disableDamageIndicators = false;
-    private boolean disableAmbientDisguiseSounds = true;
+    private DisguiseAmbientSoundSettings disableAmbientDisguiseSounds = new DisguiseAmbientSoundSettings();
     private FireOverlaySettings fireOverlaySettings = new FireOverlaySettings();
     private ParticleOpacitySettings particleOpacitySettings = new ParticleOpacitySettings();
     private DisguiseGlowSettings disguiseGlowSettings = new DisguiseGlowSettings();
@@ -100,6 +100,91 @@ public class ModSettingsConfig {
             public DisguiseGlowToggleType next() {
                 final DisguiseGlowToggleType[] values = values();
                 return values[(this.ordinal() + 1) % values.length];
+            }
+        }
+    }
+
+    @Getter
+    @RequiredArgsConstructor
+    public enum AmbientDisguiseKit {
+
+        SKELETON("Skeleton Kit"),
+        IRON_GOLEM("Iron Golem Kit"),
+        SPIDER("Spider Kit"),
+        WOLF("Wolf Kit"),
+        WITHER_SKELETON("Wither Skeleton Kit"),
+        ZOMBIE("Zombie Kit"),
+        COW("Cow Kit"),
+        PIG("Pig Kit"),
+        CHICKEN("Chicken Kit"),
+        SHEEP("Sheep Kit"),
+        GOAT("Goat Kit"),
+        MOOSHROOM("Mooshroom Kit"),
+        POLAR_BEAR("Polar Bear Kit"),
+        DROWNED("Drowned Kit"),
+        DOLPHIN("Dolphin Kit");
+
+        @NotNull private final String label;
+    }
+
+    @Data
+    @NoArgsConstructor
+    public static class DisguiseAmbientSoundSettings {
+
+        private boolean enabled = false;
+        private boolean skeletonEnabled = false;
+        private boolean ironGolemEnabled = false;
+        private boolean spiderEnabled = false;
+        private boolean wolfEnabled = false;
+        private boolean witherSkeletonEnabled = false;
+        private boolean zombieEnabled = false;
+        private boolean cowEnabled = false;
+        private boolean pigEnabled = false;
+        private boolean chickenEnabled = false;
+        private boolean sheepEnabled = false;
+        private boolean goatEnabled = false;
+        private boolean mooshroomEnabled = false;
+        private boolean polarBearEnabled = false;
+        private boolean drownedEnabled = false;
+        private boolean dolphinEnabled = false;
+
+        public boolean isKitEnabled(@NotNull final AmbientDisguiseKit kit) {
+            return switch (kit) {
+                case SKELETON -> this.skeletonEnabled;
+                case IRON_GOLEM -> this.ironGolemEnabled;
+                case SPIDER -> this.spiderEnabled;
+                case WOLF -> this.wolfEnabled;
+                case WITHER_SKELETON -> this.witherSkeletonEnabled;
+                case ZOMBIE -> this.zombieEnabled;
+                case COW -> this.cowEnabled;
+                case PIG -> this.pigEnabled;
+                case CHICKEN -> this.chickenEnabled;
+                case SHEEP -> this.sheepEnabled;
+                case GOAT -> this.goatEnabled;
+                case MOOSHROOM -> this.mooshroomEnabled;
+                case POLAR_BEAR -> this.polarBearEnabled;
+                case DROWNED -> this.drownedEnabled;
+                case DOLPHIN -> this.dolphinEnabled;
+            };
+        }
+
+        public void setKitEnabled(@NotNull final AmbientDisguiseKit kit, final boolean enabled) {
+            switch (kit) {
+                case SKELETON -> this.skeletonEnabled = enabled;
+                case IRON_GOLEM -> this.ironGolemEnabled = enabled;
+                case SPIDER -> this.spiderEnabled = enabled;
+                case WOLF -> this.wolfEnabled = enabled;
+                case WITHER_SKELETON -> this.witherSkeletonEnabled = enabled;
+                case ZOMBIE -> this.zombieEnabled = enabled;
+                case COW -> this.cowEnabled = enabled;
+                case PIG -> this.pigEnabled = enabled;
+                case CHICKEN -> this.chickenEnabled = enabled;
+                case SHEEP -> this.sheepEnabled = enabled;
+                case GOAT -> this.goatEnabled = enabled;
+                case MOOSHROOM -> this.mooshroomEnabled = enabled;
+                case POLAR_BEAR -> this.polarBearEnabled = enabled;
+                case DROWNED -> this.drownedEnabled = enabled;
+                case DOLPHIN -> this.dolphinEnabled = enabled;
             }
         }
     }
