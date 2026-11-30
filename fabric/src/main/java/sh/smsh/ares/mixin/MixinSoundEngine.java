@@ -15,7 +15,7 @@ public abstract class MixinSoundEngine {
     private void ares$cancelDisguiseSound(
             final SoundInstance sound,
             final CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
-        if (DisguiseAmbientSounds.shouldCancel(sound.getIdentifier())) {
+        if (DisguiseAmbientSounds.shouldCancel(sound)) {
             cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
         }
     }

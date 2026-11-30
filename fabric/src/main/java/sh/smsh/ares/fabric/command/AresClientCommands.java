@@ -1,17 +1,18 @@
 package sh.smsh.ares.fabric.command;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.network.chat.Component;
 import sh.smsh.ares.disguise.DisguiseBinding;
 import sh.smsh.ares.disguise.DisguiseRegistry;
+import sh.smsh.ares.fabric.debug.SoundPacketDebug;
 import sh.smsh.ares.fabric.debug.SpawnPacketDebug;
 import sh.smsh.ares.fabric.gui.AresGuiScheduler;
 
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AresClientCommands {
-
-    private AresClientCommands() {
-    }
 
     public static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
@@ -47,6 +48,14 @@ public final class AresClientCommands {
                         final boolean enabled = SpawnPacketDebug.toggle();
                         context.getSource().sendFeedback(Component.literal(
                                 "[Ares] Spawn packet debug " + (enabled ? "enabled" : "disabled")));
+                        return 1;
+                    }));
+
+            dispatcher.register(ClientCommands.literal("commanddebugsounds")
+                    .executes(context -> {
+                        final boolean enabled = SoundPacketDebug.toggle();
+                        context.getSource().sendFeedback(Component.literal(
+                                "[Ares] Sound packet debug " + (enabled ? "enabled" : "disabled")));
                         return 1;
                     }));
         });
