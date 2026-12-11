@@ -1,5 +1,6 @@
 package sh.smsh.ares.mixin;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,6 +16,9 @@ public interface MixinRenderTypeAccess {
 
     @Accessor("state")
     RenderSetup ares$state();
+
+    @Accessor("nonOitPipeline")
+    RenderPipeline ares$pipeline();
 
     @Invoker("create")
     static RenderType ares$create(final String name, final RenderSetup setup) {

@@ -45,4 +45,9 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.jar {
     archiveFileName.set("ares-II-${project.version}-fabric-${project.property("minecraft_version")}.jar")
+    from(rootProject.file("LICENSE"))
+}
+
+tasks.named<Jar>("sourcesJar") {
+    from(rootProject.file("LICENSE"))
 }

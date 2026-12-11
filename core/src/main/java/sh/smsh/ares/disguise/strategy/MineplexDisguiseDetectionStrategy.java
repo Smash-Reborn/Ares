@@ -28,7 +28,7 @@ public final class MineplexDisguiseDetectionStrategy implements DisguiseDetectio
             new SelfKitRule(IRON_AXE, "squid", "Ink Shotgun"),
             new SelfKitRule(IRON_AXE, "creeper", "Sulphur Bomb"),
             new SelfKitRule(IRON_SWORD, "enderman", "Block Toss"),
-            new SelfKitRule(IRON_AXE, "snowman", "Blizzard"),
+            new SelfKitRule(IRON_SWORD, "snowman", "Blizzard"),
             new SelfKitRule(IRON_AXE, "wolf", "Cub Tackle"),
             new SelfKitRule(IRON_AXE, "lavaslime", "Magma Blast"),
             new SelfKitRule(IRON_AXE, "witch", "Daze Potion"),
@@ -46,7 +46,8 @@ public final class MineplexDisguiseDetectionStrategy implements DisguiseDetectio
             new SelfKitRule(IRON_AXE, "mooshroom", "Strawberry Swirl"),
             new SelfKitRule(IRON_AXE, "phantom", "Ravenous Membrane"),
             new SelfKitRule(IRON_AXE, "polarbear", "Cub Carrier"),
-            new SelfKitRule(IRON_AXE, "dolphin", "Coral Crunch")
+            new SelfKitRule(IRON_AXE, "dolphin", "Coral Crunch"),
+            new SelfKitRule(IRON_AXE, "evoker", "Cursed Tome")
     );
 
     @Override

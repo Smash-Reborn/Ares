@@ -25,6 +25,7 @@ import sh.smsh.ares.settings.ModSettings;
 
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -195,7 +196,7 @@ public final class DisguiseAmbientSounds {
         return Set.copyOf(steps);
     }
 
-    private static void add(@NotNull final Set<Identifier> steps, @NotNull final Holder<SoundEvent> sound) {
-        steps.add(sound.value().location());
+    private static void add(@NotNull final Set<Identifier> steps, @NotNull final Optional<Holder<SoundEvent>> sound) {
+        sound.ifPresent(holder -> steps.add(holder.value().location()));
     }
 }

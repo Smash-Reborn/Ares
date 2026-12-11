@@ -3,6 +3,7 @@ package sh.smsh.ares.mixin;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -28,7 +29,7 @@ public abstract class MixinPlayerTabOverlay {
     @Unique private PlayerInfo ares$currentInfo;
     @Unique private int ares$tabBottom = -1;
 
-    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    @Inject(method = "extractContents", at = @At("HEAD"))
     private void ares$resetTabBottom(
             final GuiGraphicsExtractor graphics,
             final int screenWidth,
@@ -39,7 +40,7 @@ public abstract class MixinPlayerTabOverlay {
     }
 
     @Redirect(
-            method = "extractRenderState",
+            method = "extractContents",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/multiplayer/PlayerInfo;getSkin()Lnet/minecraft/world/entity/player/PlayerSkin;"
@@ -51,7 +52,7 @@ public abstract class MixinPlayerTabOverlay {
     }
 
     @Redirect(
-            method = "extractRenderState",
+            method = "extractContents",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/components/PlayerFaceExtractor;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/resources/Identifier;IIIZZI)V"
@@ -70,7 +71,7 @@ public abstract class MixinPlayerTabOverlay {
         final DisguiseBinding binding = ares$bindingFor(this.ares$currentInfo);
         if (binding != null) {
             graphics.blit(
-                    net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     DisguiseHeads.texture(binding.getHeadKey()),
                     x - size - 1,
                     y,
@@ -86,7 +87,7 @@ public abstract class MixinPlayerTabOverlay {
     }
 
     @Redirect(
-            method = "extractRenderState",
+            method = "extractContents",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"
@@ -103,7 +104,7 @@ public abstract class MixinPlayerTabOverlay {
         graphics.fill(x0, y0, x1, y1, color);
     }
 
-    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    @Inject(method = "extractContents", at = @At("RETURN"))
     private void ares$drawStatus(
             final GuiGraphicsExtractor graphics,
             final int screenWidth,
