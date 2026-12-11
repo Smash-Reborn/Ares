@@ -5,10 +5,20 @@
   "name": "Ares",
   "description": "Quality-of-life client mod for Super Smash Mobs servers.",
   "authors": [
-    "Smash Reborn"
+    "Smash Reborn",
+    "Spyrxo (_masteroogway)"
   ],
   "contact": {
-    "sources": "https://github.com/Smash-Reborn"
+    "sources": "https://github.com/Smash-Reborn",
+    "discord": "https://discord.gg/yPyGdjzSzw"
+  },
+  "license": "GPL-3.0-only",
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.discord": "https://discord.gg/yPyGdjzSzw"
+      }
+    }
   },
   "icon": "assets/aresmod/icon.png",
   "environment": "client",
@@ -25,7 +35,7 @@
   ],
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": "~26.3",
+    "minecraft": "~26.4",
     "java": ">=25",
     "fabric-api": "*"
   }

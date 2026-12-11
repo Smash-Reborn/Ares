@@ -1,7 +1,7 @@
 package sh.smsh.ares.mixin;
 
 import net.minecraft.client.KeyboardHandler;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -18,15 +18,15 @@ public abstract class MixinKeyboardHandler {
             method = "handleDebugKeys",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/player/LocalPlayer;isReducedDebugInfo()Z",
+                    target = "Lnet/minecraft/client/Minecraft;showOnlyReducedInfo()Z",
                     ordinal = 0
             )
     )
-    private boolean ares$allowHitboxToggle(final LocalPlayer player) {
+    private boolean ares$allowHitboxToggle(final Minecraft minecraft) {
         if (NativeBoundingBoxesFeature.shouldApply()) {
             return false;
         }
 
-        return player.isReducedDebugInfo();
+        return minecraft.showOnlyReducedInfo();
     }
 }

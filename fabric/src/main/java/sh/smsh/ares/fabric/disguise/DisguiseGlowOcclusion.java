@@ -1,11 +1,11 @@
 package sh.smsh.ares.fabric.disguise;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -30,7 +30,7 @@ import java.util.Set;
 public final class DisguiseGlowOcclusion {
 
     /**
-     * 26.3 uses reverse-z, same as terrain: closer fragments have a larger depth.
+     * 26.4 uses reverse-z, same as terrain: closer fragments have a larger depth.
      * Less-or-equal lets the outline pass behind walls, and the view offset then
      * fails against the model's own depth, which drops the glow on visible mobs.
      */
@@ -93,7 +93,8 @@ public final class DisguiseGlowOcclusion {
      */
     @Nullable
     public static RenderType outlineFor(final RenderType source) {
-        final RenderSetup setup = ((MixinRenderTypeAccess) (Object) source).ares$state();
+        final MixinRenderTypeAccess type = (MixinRenderTypeAccess) (Object) source;
+        final RenderSetup setup = type.ares$state();
         final MixinRenderSetupAccess access = (MixinRenderSetupAccess) (Object) setup;
         if (access.ares$outlineProperty() != RenderSetup.OutlineProperty.AFFECTS_OUTLINE) {
             return null;
@@ -102,13 +103,16 @@ public final class DisguiseGlowOcclusion {
         if (texture == null) {
             return null;
         }
-        final boolean cull = access.ares$pipeline().isCull();
-        return OUTLINES.computeIfAbsent(new OutlineKey(texture, cull), DisguiseGlowOcclusion::createOutline);
+        final RenderPipeline pipeline = type.ares$pipeline();
+        if (pipeline == null) {
+            return null;
+        }
+        return OUTLINES.computeIfAbsent(new OutlineKey(texture, pipeline.isCull()), DisguiseGlowOcclusion::createOutline);
     }
 
     private static RenderType createOutline(final OutlineKey key) {
         final RenderPipeline pipeline = key.cull() ? occludedCull() : occludedNoCull();
-        final RenderSetup setup = RenderSetup.builder(pipeline)
+        final RenderSetup setup = RenderSetup.nonOitBuilder(pipeline)
                 .withTexture(SAMPLER, key.texture())
                 .setOutline(RenderSetup.OutlineProperty.IS_OUTLINE)
                 .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)

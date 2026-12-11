@@ -3,6 +3,7 @@ package sh.smsh.ares.fabric.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -10,7 +11,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.sprite.SpriteId;
@@ -235,7 +235,9 @@ public final class AresConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTick) {
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
+        final int mouseX = graphics.mouseX();
+        final int mouseY = graphics.mouseY();
         graphics.centeredText(getFont(), this.title, this.width / 2, getTitleY(), 0xFFFFFFFF);
         drawServerGateStatus(graphics);
         drawSettingsPanel(graphics);
@@ -245,7 +247,7 @@ public final class AresConfigScreen extends Screen {
         graphics.enableScissor(0, clipTop, this.width, clipBottom);
         @Nullable String hoveredDescription = null;
         for (final SettingRow row : this.rows) {
-            if (!row.widget.visible) {
+            if (!row.widget.isVisible()) {
                 continue;
             }
             int textX = labelX() + row.labelIndent;
@@ -253,7 +255,7 @@ public final class AresConfigScreen extends Screen {
             if (row.icon != null) {
                 final int size = getFont().lineHeight;
                 graphics.blit(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         row.icon,
                         textX,
                         textY,
@@ -276,9 +278,9 @@ public final class AresConfigScreen extends Screen {
                 hoveredDescription = row.description;
             }
             if (row.leading != null) {
-                row.leading.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                row.leading.extractRenderState(graphics);
             }
-            row.widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            row.widget.extractRenderState(graphics);
         }
         graphics.disableScissor();
 
@@ -294,7 +296,7 @@ public final class AresConfigScreen extends Screen {
         drawPalette(graphics);
         for (final var child : children()) {
             if (child instanceof AbstractWidget widget && !isRowWidget(widget)) {
-                widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                widget.extractRenderState(graphics);
             }
         }
 
@@ -499,7 +501,7 @@ public final class AresConfigScreen extends Screen {
         final boolean swap = (System.currentTimeMillis() / 100L & 1L) == 0L;
         for (int x = 0, tileIndex = 0; x < this.width; x += band, tileIndex++) {
             final TextureAtlasSprite sprite = (tileIndex % 2 == 0) == swap ? primary : secondary;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, band, band, color);
+            graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, band, band, color);
         }
     }
 
@@ -525,7 +527,7 @@ public final class AresConfigScreen extends Screen {
             final int size = 8 + (i % 4) * 5;
             final int x = centerX + (int) (Math.cos(spin) * radius) - size / 2;
             final int y = centerY + 36 - (int) rise + (int) (Math.sin(spin) * 18.0) - size / 2;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, size, size, color);
+            graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, size, size, color);
         }
     }
 
@@ -602,9 +604,9 @@ public final class AresConfigScreen extends Screen {
         int layout = 0;
         for (final SettingRow row : this.rows) {
             if (!row.isShown()) {
-                row.widget.visible = false;
+                row.widget.setVisible(false);
                 if (row.leading != null) {
-                    row.leading.visible = false;
+                    row.leading.setVisible(false);
                 }
                 continue;
             }
@@ -613,15 +615,15 @@ public final class AresConfigScreen extends Screen {
             row.widget.setY(y);
             final int top = y - row.yOffset;
             final boolean onScreen = top + CONTROL_HEIGHT > panelTop() && top < panelBottom();
-            row.widget.visible = onScreen;
+            row.widget.setVisible(onScreen);
             if (row.leading != null) {
                 row.leading.setY(top);
-                row.leading.visible = onScreen;
+                row.leading.setVisible(onScreen);
             }
             layout++;
         }
 
-        if (this.openSwatch != null && !this.openSwatch.visible) {
+        if (this.openSwatch != null && !this.openSwatch.isVisible()) {
             this.openSwatch = null;
         }
     }
@@ -1047,7 +1049,7 @@ public final class AresConfigScreen extends Screen {
         }
 
         @Override
-        protected void extractWidgetRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTick) {
+        protected void extractWidgetRenderState(final GuiGraphicsExtractor graphics) {
             graphics.fill(getX(), getY(), getRight(), getBottom(), 0xFF000000);
             graphics.fill(getX() + 1, getY() + 1, getRight() - 1, getBottom() - 1, this.color.getArgb());
         }
